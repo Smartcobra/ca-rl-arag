@@ -122,6 +122,12 @@ class RewardComputer:
     def __init__(self, weights: dict[str, Any], price_card: dict[str, Any] | None = None):
         self.w = weights
         self.price_card = price_card or {}
+        # Point-1 normalized reward. Off unless the preset sets normalize_cost.
+        # The caller sets current_example_id before the episode, and fills
+        # oneshot_usd_by_id with that question's retrieve-then-stop dollar cost.
+        self.normalize_cost = bool(weights.get("normalize_cost", False))
+        self.oneshot_usd_by_id: dict[str, float] = {}
+        self.current_example_id: str | None = None
 
     def compute(
         self,
@@ -136,6 +142,7 @@ class RewardComputer:
         verified: bool,
         abstained: bool,
         budget: dict[str, Any],
+        oneshot_usd: float | None = None,
     ) -> RewardBreakdown:
         ans_metrics = compute_answer_metrics(pred, gold, abstained=abstained)
         # Primary answer signal: blend EM and F1 (EM strict, F1 partial) like GRASP R_A ~ F1
@@ -194,7 +201,23 @@ class RewardComputer:
         lam = float(self.w.get("lambda_cost", 2.0))
 
         quality = alpha * q_ans + beta * q_ground + gamma * q_cal
-        cost_term = lam * (c_tok + c_ret) + c_lat
+        dollars = c_tok + c_ret
+        if self.normalize_cost:
+            # λ then means how many one-shot bills one answer is worth.
+            # Latency stays on the same scale as the published reward.
+            if oneshot_usd is None and self.current_example_id is not None:
+                oneshot_usd = self.oneshot_usd_by_id.get(str(self.current_example_id))
+            if oneshot_usd is None:
+                raise ValueError(
+                    "normalize_cost needs the one-shot dollar cost of this question. "
+                    "Cache retrieve-then-stop USD before scoring."
+                )
+            denom = float(oneshot_usd)
+            if denom <= 0.0:
+                denom = 1e-12
+            cost_term = lam * (dollars / denom) + c_lat
+        else:
+            cost_term = lam * dollars + c_lat
 
         # Quality-gated unused budget bonus (GRASP R_E pattern)
         unused_bonus = 0.0

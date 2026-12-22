@@ -37,11 +37,15 @@ class AgentState:
         budget = cfg.get("budget", {})
         max_steps = int(cfg.get("agent", {}).get("max_steps", 6))
         top_passage_text = ""
-        if self.evidence:
-            top = self.evidence[0]
-            title = str(top.get("title") or "").strip()
-            text = str(top.get("text") or "").strip()
-            top_passage_text = f"{title}. {text}".strip() if title and text else (title or text)
+        passage_texts: list[str] = []
+        for doc in self.evidence[:5]:
+            title = str(doc.get("title") or "").strip()
+            text = str(doc.get("text") or "").strip()
+            piece = f"{title}. {text}".strip() if title and text else (title or text)
+            if piece:
+                passage_texts.append(piece)
+        if passage_texts:
+            top_passage_text = passage_texts[0]
         return {
             "query": self.question,
             "current_query": self.current_query,
@@ -52,6 +56,7 @@ class AgentState:
             "draft_answer": truncate(self.draft_answer, 200),
             "draft_answer_full": self.draft_answer,
             "top_passage_text": top_passage_text,
+            "passage_texts": passage_texts,
             "verification": self.verify_out,
             "action_history": list(self.action_history),
             "counts": dict(self.counts),
@@ -196,6 +201,7 @@ class AgenticRAG:
     ) -> dict[str, Any]:
         tracker = CostTracker(self.cfg["price_card"])
         state = self.new_state(example)
+        self.reward_computer.current_example_id = str(example.get("id") or "")
         trajectory: list[dict[str, Any]] = []
         max_steps = int(self.cfg.get("agent", {}).get("max_steps", 6))
         force = bool(self.cfg.get("budget", {}).get("force_stop_on_exhaustion", True))

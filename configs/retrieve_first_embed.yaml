@@ -1,0 +1,93 @@
+# Retrieve-first controller plus a dense embedding of the question and of the
+# top passages. Same slices, same force_first_retrieve, hidden width 16.
+# The 25-d prefix is unchanged, so legal_mask still reads the same indices.
+# Checkpoint is separate from learned_policy_retrieve_first.pt.
+
+experiment:
+  name: ca_rl_arag_m2_baseline
+  seed: 42
+  output_dir: results
+
+data:
+  processed_dir: data/processed
+  index_dir: data/indexes
+  train_file: data/processed/train_slice_v3.jsonl
+  valid_file: data/processed/valid_slice.jsonl
+  eval_file: data/processed/eval_slice.jsonl
+  corpus_file: data/processed/corpus.jsonl
+  train_nq: 200
+  train_hotpot: 300
+  valid_nq: 70
+  valid_hotpot: 110
+  eval_nq: 150
+  eval_hotpot: 150
+  hotpot_config: distractor
+  distractor_pool_target: 80000
+  min_corpus_passages: 50000
+  require_ranking_slice: true
+  nq_passage_dataset: Tevatron/wikipedia-nq
+  nq_negatives_per_query: 8
+
+retrieval:
+  top_k: 5
+  candidate_pool_size: 20
+  rerank_top_n: 5
+  method: bm25
+
+agent:
+  force_first_retrieve: true
+  max_steps: 8
+  max_retrieve: 3
+  max_rewrite: 2
+  max_rerank: 2
+  max_verify: 2
+  actions:
+    - retrieve
+    - rewrite
+    - rerank
+    - verify
+    - stop
+
+generation:
+  backend: huggingface
+  model_name: Qwen/Qwen2.5-3B-Instruct
+  max_answer_tokens: 64
+  temperature: 0.0
+  device: auto
+  max_input_tokens: 2048
+  torch_dtype: auto
+  allow_abstain: true
+  force_yes_no: true
+
+verification:
+  backend: lexical_nli
+  neural_model: cross-encoder/nli-deberta-v3-base
+  support_threshold: 0.45
+  contradiction_threshold: 0.55
+
+budget:
+  max_usd: 0.05
+  max_tokens: 8000
+  max_latency_ms: 180000
+  force_stop_on_exhaustion: true
+
+reward:
+  preset: default
+  quality_gate: 0.5
+
+policy:
+  name: rule_based
+  learned:
+    hidden: 16
+    lr: 0.003
+    epochs: 20
+    entropy_coef: 0.01
+    dense_obs: true
+    embed_model: sentence-transformers/all-MiniLM-L6-v2
+    checkpoint: results/checkpoints/learned_policy_retrieve_first_embed.pt
+
+logging:
+  save_trajectories: true
+  trajectory_dir: results/trajectories
+  metrics_dir: results/metrics
+  figs_dir: results/figs

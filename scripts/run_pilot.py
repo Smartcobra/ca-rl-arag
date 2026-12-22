@@ -25,6 +25,12 @@ from src.evaluate import evaluate_agent, evaluate_baseline, save_metrics
 from src.generation import build_generator
 from src.gpu import cleanup_gpu_resources, log_gpu_memory
 from src.metrics import counts_by_dataset, format_eval_summary, merge_pilot_summary_results
+from src.oneshot_cost import (
+    attach_oneshot_cache,
+    ensure_oneshot_usd_cache,
+    normalize_cost_enabled,
+    oneshot_cache_path,
+)
 from src.policies import get_policy
 from src.rag_baseline import RAGBaseline
 from src.rag_env import ACTION_TO_IDX, AgenticRAGEnv
@@ -151,10 +157,33 @@ def main() -> None:
     log_gpu_memory("after model creation")
 
     try:
+        # Same generator for the one-shot cache, the baseline, and the agent.
+        agent = AgenticRAG(cfg, retriever, generator=generator)
+        # Normalized reward needs each question's retrieve-then-stop dollar cost
+        # before any policy is scored. The cache is shared across presets.
+        if normalize_cost_enabled(cfg):
+            cache_env = AgenticRAGEnv(
+                cfg,
+                retriever,
+                examples,
+                seed=int(cfg["experiment"]["seed"]),
+                agent=agent,
+            )
+            oneshot_cache = ensure_oneshot_usd_cache(
+                cache_env,
+                cfg,
+                examples,
+                oneshot_cache_path(metrics_dir),
+            )
+            attach_oneshot_cache(agent.reward_computer, oneshot_cache)
+            print(f"one-shot USD cache n={len(oneshot_cache)}")
+
         # 1) Standard RAG baseline (only if requested — skip on --policies learned)
         if run_naive:
             log_gpu_memory("before naive_rag")
             baseline = RAGBaseline(cfg, retriever, generator=generator)
+            if normalize_cost_enabled(cfg):
+                attach_oneshot_cache(baseline.reward_computer, oneshot_cache)
             base_artifact = _artifact_stem("baseline", cfg["reward_preset_name"], args.artifact_suffix)
             base_path = traj_dir / f"{base_artifact}.jsonl"
             if base_path.exists():
@@ -171,7 +200,6 @@ def main() -> None:
             log_gpu_memory("after naive_rag")
 
         # 2) Agentic policies — same generator, different action policies
-        agent = AgenticRAG(cfg, retriever, generator=generator)
         if any(p.lower() in {"learned", "reinforce"} for p in policy_names):
             from src.policies.learned import learned_checkpoint_path
 

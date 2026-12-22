@@ -20,6 +20,7 @@ from gymnasium import spaces
 from .agentic_rag import ACTIONS, AgenticRAG, AgentState
 from .cost import CostTracker
 from .generation.llm import is_yes_no_question
+from .obs_embed import EMBED_DIM, dense_channels
 from .rewards import RewardComputer
 from .utils import tokenize
 
@@ -33,6 +34,9 @@ IDX_TO_ACTION = {i: a for a, i in ACTION_TO_IDX.items()}
 # 25 = those 16, plus question length, a who/what/when/which/yes-no one-hot,
 # capitalized-entity count, draft abstain, and draft overlap with the top passage.
 OBS_DIM = 25
+# Point-1 embedding controller: the 25 numbers, then MiniLM(question) and
+# mean MiniLM(top passages). Off unless policy.learned.dense_obs is true.
+DENSE_OBS_DIM = OBS_DIM + 2 * EMBED_DIM
 _QUESTION_LENGTH_SCALE = 32.0
 _ENTITY_COUNT_SCALE = 5.0
 _WORD_RE = re.compile(r"[A-Za-z0-9]+")
@@ -251,7 +255,20 @@ def vectorize_structured_obs(obs: dict[str, Any], cfg: dict[str, Any]) -> np.nda
     )
     if vec.size != OBS_DIM:
         raise ValueError(f"expected obs dim {OBS_DIM}, got {vec.size}")
+    if dense_obs_enabled(cfg):
+        vec = np.concatenate([vec, dense_channels(obs)]).astype(np.float32)
+        if vec.size != DENSE_OBS_DIM:
+            raise ValueError(f"expected dense obs dim {DENSE_OBS_DIM}, got {vec.size}")
     return vec
+
+
+def dense_obs_enabled(cfg: dict[str, Any] | None) -> bool:
+    learned = ((cfg or {}).get("policy") or {}).get("learned") or {}
+    return bool(learned.get("dense_obs"))
+
+
+def obs_dim_for(cfg: dict[str, Any] | None) -> int:
+    return DENSE_OBS_DIM if dense_obs_enabled(cfg) else OBS_DIM
 
 
 class AgenticRAGEnv(gym.Env):
@@ -281,8 +298,11 @@ class AgenticRAGEnv(gym.Env):
         # Then question length, who/what/when/which/yes-no, entity count,
         # draft abstain, and draft overlap with the top passage.
         # Score channels use [-3, 3]. The other channels sit inside [0, 1].
+        dim = obs_dim_for(cfg)
+        # Score channels use [-3, 3]. Embedding channels are L2-normalized, so
+        # they sit in [-1, 1]. The published 25-d box stays [-3, 3].
         self.observation_space = spaces.Box(
-            low=-SCORE_CLIP, high=SCORE_CLIP, shape=(OBS_DIM,), dtype=np.float32
+            low=-SCORE_CLIP, high=SCORE_CLIP, shape=(dim,), dtype=np.float32
         )
 
         self._rng = np.random.default_rng(seed)
@@ -317,6 +337,7 @@ class AgenticRAGEnv(gym.Env):
 
         self._state = self.agent.new_state(self._example)
         self._tracker = CostTracker(self.cfg["price_card"])
+        self.reward_computer.current_example_id = str(self._example.get("id") or "")
         self._trajectory = []
         info = {
             "example_id": self._example.get("id"),

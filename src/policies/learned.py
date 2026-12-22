@@ -16,7 +16,7 @@ import torch.nn as nn
 from torch.distributions import Categorical
 
 from ..agentic_rag import ACTIONS, AgentState
-from ..rag_env import IDX_TO_ACTION, OBS_DIM, vectorize_structured_obs
+from ..rag_env import DENSE_OBS_DIM, IDX_TO_ACTION, OBS_DIM, vectorize_structured_obs
 
 N_ACTIONS = len(ACTIONS)
 MAX_HIDDEN = 32
@@ -100,8 +100,10 @@ def legal_mask(
     max_verify = float(agent.get("max_verify", 2))
 
     vec = np.asarray(obs_vec, dtype=np.float32).reshape(-1)
-    if vec.size != OBS_DIM:
-        raise ValueError(f"expected obs dim {OBS_DIM}, got {vec.size}")
+    # Embedding channels are appended after the 25. The mask still reads
+    # indices 1, 2, and 6–9 of that prefix.
+    if vec.size < OBS_DIM:
+        raise ValueError(f"expected obs dim at least {OBS_DIM}, got {vec.size}")
 
     n_ev = float(vec[_IDX_N_EVIDENCE]) * 10.0
     remaining_steps = float(vec[_IDX_REMAINING_STEPS]) * max_steps
@@ -154,20 +156,29 @@ def legal_mask(
 
 
 class PolicyMLP(nn.Module):
-    """25 → hidden → 5. Default hidden=16 is 501 parameters. Width 32 exceeds the 720 cap."""
+    """obs_dim → hidden → 5. Default 25→16 is 501 parameters. Width 32 exceeds the 720 cap.
 
-    def __init__(self, hidden: int = 16):
+    The 720 cap applies only to the published 25-d head. The embedding head
+    keeps hidden width 16 and is allowed to exceed 720, because the extra
+    inputs are the point of that controller.
+    """
+
+    def __init__(self, hidden: int = 16, obs_dim: int = OBS_DIM):
         super().__init__()
         hidden = int(hidden)
+        obs_dim = int(obs_dim)
         if hidden < 1 or hidden > MAX_HIDDEN:
             raise ValueError(f"hidden must be in 1..{MAX_HIDDEN} (got {hidden}); the train slice is not much data")
+        if obs_dim not in {OBS_DIM, DENSE_OBS_DIM}:
+            raise ValueError(f"obs_dim must be {OBS_DIM} or {DENSE_OBS_DIM} (got {obs_dim})")
         self.hidden = hidden
+        self.obs_dim = obs_dim
         self.net = nn.Sequential(
-            nn.Linear(OBS_DIM, hidden),
+            nn.Linear(obs_dim, hidden),
             nn.ReLU(),
             nn.Linear(hidden, N_ACTIONS),
         )
-        if parameter_count(self) > MAX_PARAM_COUNT:
+        if obs_dim == OBS_DIM and parameter_count(self) > MAX_PARAM_COUNT:
             raise ValueError(f"policy has {parameter_count(self)} params; cap is {MAX_PARAM_COUNT}")
 
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
@@ -177,8 +188,9 @@ class PolicyMLP(nn.Module):
 class LearnedPolicy:
     """CPU Categorical policy over the env action ids."""
 
-    def __init__(self, hidden: int = 16, seed: int = 42, device: str = "cpu"):
+    def __init__(self, hidden: int = 16, seed: int = 42, device: str = "cpu", obs_dim: int = OBS_DIM):
         self.hidden = int(hidden)
+        self.obs_dim = int(obs_dim)
         self.seed = int(seed)
         self.device = torch.device(device)
         # Private CPU stream. Categorical.sample() uses the global RNG, so one
@@ -189,7 +201,7 @@ class LearnedPolicy:
         # load took from the global RNG before the policy was built.
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(self.seed)
-            self.mlp = PolicyMLP(self.hidden).to(self.device)
+            self.mlp = PolicyMLP(self.hidden, obs_dim=self.obs_dim).to(self.device)
         self.mlp.train()
 
     def reseed_sampler(self, seed: int) -> None:
@@ -206,7 +218,10 @@ class LearnedPolicy:
         *,
         query_already_searched: bool = False,
     ) -> Categorical:
-        obs = torch.as_tensor(np.asarray(obs_np, dtype=np.float32).reshape(1, OBS_DIM), device=self.device)
+        vec = np.asarray(obs_np, dtype=np.float32).reshape(-1)
+        if vec.size != self.obs_dim:
+            raise ValueError(f"expected obs dim {self.obs_dim}, got {vec.size}")
+        obs = torch.as_tensor(vec.reshape(1, self.obs_dim), device=self.device)
         logits = self.mlp(obs)
         if cfg is not None:
             mask = torch.as_tensor(
@@ -253,7 +268,7 @@ class LearnedPolicy:
             "state_dict": self.mlp.state_dict(),
             "hidden": self.hidden,
             "seed": self.seed,
-            "obs_dim": OBS_DIM,
+            "obs_dim": self.obs_dim,
         }
         if extra:
             payload.update(extra)
@@ -267,18 +282,24 @@ class LearnedPolicy:
             payload = torch.load(path, map_location=device, weights_only=True)
         except TypeError:
             payload = torch.load(path, map_location=device)
-        saved_dim = payload.get("obs_dim")
-        if saved_dim is not None and int(saved_dim) != OBS_DIM:
+        saved_dim = int(payload.get("obs_dim") or OBS_DIM)
+        if saved_dim not in {OBS_DIM, DENSE_OBS_DIM}:
             raise ValueError(
-                f"{path} was trained with obs_dim={saved_dim}; this code expects {OBS_DIM}. "
-                "A 10-d, 15-d, or 16-d checkpoint will not load into this head. Train a new checkpoint."
+                f"{path} was trained with obs_dim={saved_dim}; this code expects {OBS_DIM} "
+                f"or {DENSE_OBS_DIM}. A 10-d, 15-d, or 16-d checkpoint will not load into this head. "
+                "Train a new checkpoint."
             )
-        pol = cls(hidden=int(payload["hidden"]), seed=int(payload.get("seed") or 0), device=device)
+        pol = cls(
+            hidden=int(payload["hidden"]),
+            seed=int(payload.get("seed") or 0),
+            device=device,
+            obs_dim=saved_dim,
+        )
         try:
             pol.mlp.load_state_dict(payload["state_dict"])
         except RuntimeError as exc:
             raise ValueError(
-                f"{path} does not match OBS_DIM={OBS_DIM}. "
+                f"{path} does not match obs_dim={saved_dim}. "
                 "A 10-d, 15-d, or 16-d checkpoint cannot load into this head."
             ) from exc
         return pol
@@ -290,6 +311,11 @@ class LearnedPolicy:
         def policy_fn(obs: dict[str, Any], state: AgentState | None = None) -> str:
             del state
             vec = vectorize_structured_obs(obs, cfg)
+            if vec.size != self.obs_dim:
+                raise ValueError(
+                    f"checkpoint obs_dim={self.obs_dim} but this config vectorized {vec.size}. "
+                    "Score an embedding checkpoint with configs/retrieve_first_embed.yaml."
+                )
             already = bool(obs.get("query_already_searched"))
             with torch.no_grad():
                 action_idx, _, _ = self.act(

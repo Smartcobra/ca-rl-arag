@@ -34,6 +34,7 @@ class RAGBaseline:
 
     def run(self, example: dict[str, Any]) -> dict[str, Any]:
         tracker = CostTracker(self.cfg["price_card"])
+        self.reward_computer.current_example_id = str(example.get("id") or "")
         question = example["question"]
         t0 = timed()
         docs = self.retriever.search(question, top_k=self.top_k)

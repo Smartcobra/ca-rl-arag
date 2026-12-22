@@ -43,9 +43,15 @@ from src.data.preflight import assert_ranking_data
 from src.generation import build_generator
 from src.gpu import cleanup_gpu_resources, log_gpu_memory
 from src.metrics import counts_by_dataset
-from src.policies import naive_stop_policy
+from src.oneshot_cost import (
+    attach_oneshot_cache,
+    ensure_oneshot_usd_cache,
+    naive_episode,
+    normalize_cost_enabled,
+    oneshot_cache_path,
+)
 from src.policies.learned import MAX_HIDDEN, LearnedPolicy, assert_train_only_path
-from src.rag_env import ACTION_TO_IDX, AgenticRAGEnv
+from src.rag_env import ACTION_TO_IDX, AgenticRAGEnv, obs_dim_for
 from src.retrieval import BM25Retriever
 from src.utils import configure_deterministic_kernels, ensure_dir, read_jsonl
 
@@ -94,16 +100,7 @@ def advantage_vs_naive(sampled_reward: float, naive_reward: float) -> float:
 
 def _naive_reward(env: AgenticRAGEnv, cfg: dict, example: dict) -> float:
     """Deterministic retrieve-then-stop reward. Cached because λ changes the scalar."""
-    _obs, info = env.reset(options={"example": example})
-    state = env._state
-    done = False
-    reward = 0.0
-    while not done and state is not None:
-        structured = info.get("structured_obs") or state.observation(env._tracker, cfg)
-        action_name = naive_stop_policy(structured, state)
-        _obs, reward, term, trunc, info = env.step(ACTION_TO_IDX[action_name])
-        state = env._state
-        done = bool(term or trunc)
+    reward, _usd = naive_episode(env, cfg, example)
     return float(reward)
 
 
@@ -240,6 +237,86 @@ def _trainer_state_path(ckpt_path: Path) -> Path:
     return Path(ckpt_path).with_name(Path(ckpt_path).stem + "_trainer" + Path(ckpt_path).suffix)
 
 
+def _progress_path(ckpt_path: Path) -> Path:
+    """Mid-epoch resume file. Written after every training question."""
+    return Path(ckpt_path).with_name(Path(ckpt_path).stem + "_progress" + Path(ckpt_path).suffix)
+
+
+def save_progress(
+    path: Path,
+    *,
+    epoch: int,
+    next_index: int,
+    order_ids: list[str],
+    policy: LearnedPolicy,
+    optimizer: torch.optim.Optimizer,
+    baseline: float,
+    best_eval_reward: float,
+    epoch_rewards: list[float],
+    epoch_em: list[float],
+    epoch_steps: list[float],
+    epoch_retrieve: list[float],
+    epoch_verify: list[float],
+    phase: str,
+    seed: int,
+    hidden: int,
+) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "epoch": int(epoch),
+            "next_index": int(next_index),
+            "order_ids": list(order_ids),
+            "policy_state": policy.mlp.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "baseline": float(baseline),
+            "best_eval_reward": float(best_eval_reward),
+            "epoch_rewards": list(epoch_rewards),
+            "epoch_em": list(epoch_em),
+            "epoch_steps": list(epoch_steps),
+            "epoch_retrieve": list(epoch_retrieve),
+            "epoch_verify": list(epoch_verify),
+            "phase": str(phase),
+            "seed": int(seed),
+            "hidden": int(hidden),
+            "obs_dim": int(policy.obs_dim),
+        },
+        path,
+    )
+    return path
+
+
+def load_progress(path: Path) -> dict:
+    path = Path(path)
+    try:
+        payload = torch.load(path, map_location="cpu", weights_only=False)
+    except TypeError:
+        payload = torch.load(path, map_location="cpu")
+    for key in (
+        "epoch",
+        "next_index",
+        "order_ids",
+        "policy_state",
+        "optimizer",
+        "baseline",
+        "best_eval_reward",
+        "phase",
+        "seed",
+        "hidden",
+        "obs_dim",
+    ):
+        if key not in payload:
+            raise ValueError(f"progress file {path} missing {key}")
+    return payload
+
+
+def clear_progress(path: Path) -> None:
+    path = Path(path)
+    if path.exists():
+        path.unlink()
+
+
 def _load_curve(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -363,8 +440,9 @@ def main() -> None:
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="Load last checkpoint, trainer state (epoch / optimizer / baseline / "
-        "best_eval_reward), and the existing curve, then continue from the next epoch.",
+        help="Resume training. If a mid-epoch progress file exists, continue from "
+        "the next unfinished question. Otherwise load the last checkpoint, trainer "
+        "state, and curve, then continue from the next epoch.",
     )
     args = parser.parse_args()
 
@@ -456,84 +534,183 @@ def main() -> None:
     try:
         agent = AgenticRAG(cfg, retriever, generator=generator)
         env = AgenticRAGEnv(cfg, retriever, examples, seed=seed, agent=agent)
+        obs_dim = obs_dim_for(cfg)
+        oneshot_examples = list(examples)
+        if valid_pair is not None:
+            oneshot_examples.extend(select_examples)
+        if normalize_cost_enabled(cfg):
+            oneshot_cache = ensure_oneshot_usd_cache(
+                env,
+                cfg,
+                oneshot_examples,
+                oneshot_cache_path(metrics_dir),
+            )
+            attach_oneshot_cache(env.reward_computer, oneshot_cache)
         naive_cache = ensure_naive_reward_cache(
             env,
             cfg,
             examples,
             _naive_cache_path(metrics_dir, str(cfg["reward_preset_name"])),
         )
-        policy = LearnedPolicy(hidden=hidden, seed=seed, device="cpu")
+        policy = LearnedPolicy(hidden=hidden, seed=seed, device="cpu", obs_dim=obs_dim)
         opt = torch.optim.Adam(policy.parameters(), lr=lr)
+        progress_path = _progress_path(ckpt_path)
+        resume_progress = None
 
         if args.resume:
-            if not ckpt_path.exists():
-                raise SystemExit(f"--resume needs checkpoint {ckpt_path}")
-            if not trainer_path.exists():
-                raise SystemExit(
-                    f"--resume needs trainer state {trainer_path} "
-                    "(epoch, optimizer, baseline, best_eval_reward)"
-                )
-            if not curve_path.exists():
-                raise SystemExit(f"--resume needs existing curve {curve_path}")
-            loaded = LearnedPolicy.load(ckpt_path, device="cpu")
-            if loaded.hidden != hidden:
-                raise SystemExit(
-                    f"--resume hidden mismatch: checkpoint={loaded.hidden} requested={hidden}"
-                )
-            policy = loaded
-            opt = torch.optim.Adam(policy.parameters(), lr=lr)
-            state = load_trainer_state(trainer_path)
-            opt.load_state_dict(state["optimizer"])
-            baseline = float(state["baseline"])
-            best_eval_reward = float(state["best_eval_reward"])
-            curve = _load_curve(curve_path)
-            finished = int(state["epoch"])
-            curve_finished = _last_finished_epoch(curve)
-            if curve_finished != finished:
+            curve = _load_curve(curve_path) if curve_path.exists() else []
+            finished = _last_finished_epoch(curve)
+            if progress_path.exists():
+                resume_progress = load_progress(progress_path)
+                if int(resume_progress["seed"]) != seed:
+                    raise SystemExit(
+                        f"--resume seed mismatch: progress={resume_progress['seed']} requested={seed}"
+                    )
+                if int(resume_progress["hidden"]) != hidden:
+                    raise SystemExit(
+                        f"--resume hidden mismatch: progress={resume_progress['hidden']} requested={hidden}"
+                    )
+                if int(resume_progress["obs_dim"]) != obs_dim:
+                    raise SystemExit(
+                        f"--resume obs_dim mismatch: progress={resume_progress['obs_dim']} requested={obs_dim}"
+                    )
+                progress_epoch = int(resume_progress["epoch"])
+                if progress_epoch <= finished:
+                    # Epoch already landed on the curve. Drop the stale progress file.
+                    clear_progress(progress_path)
+                    resume_progress = None
+            if resume_progress is None:
+                if not ckpt_path.exists():
+                    raise SystemExit(f"--resume needs checkpoint {ckpt_path} or progress {progress_path}")
+                if not trainer_path.exists():
+                    raise SystemExit(
+                        f"--resume needs trainer state {trainer_path} "
+                        "(epoch, optimizer, baseline, best_eval_reward)"
+                    )
+                if not curve_path.exists():
+                    raise SystemExit(f"--resume needs existing curve {curve_path}")
+                loaded = LearnedPolicy.load(ckpt_path, device="cpu")
+                if loaded.hidden != hidden:
+                    raise SystemExit(
+                        f"--resume hidden mismatch: checkpoint={loaded.hidden} requested={hidden}"
+                    )
+                if loaded.obs_dim != obs_dim:
+                    raise SystemExit(
+                        f"--resume obs_dim mismatch: checkpoint={loaded.obs_dim} requested={obs_dim}"
+                    )
+                policy = loaded
+                opt = torch.optim.Adam(policy.parameters(), lr=lr)
+                state = load_trainer_state(trainer_path)
+                opt.load_state_dict(state["optimizer"])
+                baseline = float(state["baseline"])
+                best_eval_reward = float(state["best_eval_reward"])
+                curve = _load_curve(curve_path)
+                finished = int(state["epoch"])
+                curve_finished = _last_finished_epoch(curve)
+                if curve_finished != finished:
+                    print(
+                        f"RESUME warning: trainer epoch={finished} curve last={curve_finished}. "
+                        "Continuing from trainer epoch + 1."
+                    )
+                start_epoch = finished + 1
                 print(
-                    f"RESUME warning: trainer epoch={finished} curve last={curve_finished}. "
-                    "Continuing from trainer epoch + 1."
+                    f"RESUME finished_epoch={finished} next={start_epoch}/{epochs} "
+                    f"baseline={baseline:.4f} best_eval_reward={best_eval_reward:.4f} "
+                    f"curve_rows={len(curve)}"
                 )
-            start_epoch = finished + 1
-            print(
-                f"RESUME finished_epoch={finished} next={start_epoch}/{epochs} "
-                f"baseline={baseline:.4f} best_eval_reward={best_eval_reward:.4f} "
-                f"curve_rows={len(curve)}"
-            )
-            if start_epoch > epochs:
-                print(f"Already finished {finished} of {epochs} epochs. Nothing to do.")
-                return
+                if start_epoch > epochs:
+                    print(f"Already finished {finished} of {epochs} epochs. Nothing to do.")
+                    return
+            else:
+                policy.mlp.load_state_dict(resume_progress["policy_state"])
+                opt = torch.optim.Adam(policy.parameters(), lr=lr)
+                opt.load_state_dict(resume_progress["optimizer"])
+                baseline = float(resume_progress["baseline"])
+                best_eval_reward = float(resume_progress["best_eval_reward"])
+                start_epoch = int(resume_progress["epoch"])
+                print(
+                    f"RESUME mid-epoch epoch={start_epoch}/{epochs} "
+                    f"next_question={int(resume_progress['next_index'])} "
+                    f"phase={resume_progress['phase']} "
+                    f"baseline={baseline:.4f} best_eval_reward={best_eval_reward:.4f}"
+                )
+                if start_epoch > epochs:
+                    print(f"Already finished {epochs} epochs. Nothing to do.")
+                    return
 
         for epoch in range(start_epoch, epochs + 1):
             order = list(examples)
             random.Random(seed + epoch).shuffle(order)
+            order_ids = [str(ex.get("id")) for ex in order]
             epoch_rewards: list[float] = []
             epoch_em: list[float] = []
             epoch_steps: list[float] = []
             epoch_retrieve: list[float] = []
             epoch_verify: list[float] = []
+            start_index = 0
+            skip_train = False
 
-            for ex in order:
-                reward, em, stats, log_probs, entropies = _rollout(
-                    env, policy, cfg, ex, deterministic=False, epoch=epoch
-                )
-                epoch_rewards.append(reward)
-                epoch_em.append(em)
-                epoch_steps.append(stats["n_steps"])
-                epoch_retrieve.append(stats["n_retrieve"])
-                epoch_verify.append(stats["n_verify"])
+            if resume_progress is not None and epoch == start_epoch:
+                saved_ids = [str(x) for x in resume_progress["order_ids"]]
+                if saved_ids != order_ids:
+                    raise SystemExit(
+                        f"--resume order mismatch at epoch {epoch}. "
+                        "The shuffle is seed+epoch; do not change the train file."
+                    )
+                start_index = int(resume_progress["next_index"])
+                epoch_rewards = [float(x) for x in resume_progress.get("epoch_rewards") or []]
+                epoch_em = [float(x) for x in resume_progress.get("epoch_em") or []]
+                epoch_steps = [float(x) for x in resume_progress.get("epoch_steps") or []]
+                epoch_retrieve = [float(x) for x in resume_progress.get("epoch_retrieve") or []]
+                epoch_verify = [float(x) for x in resume_progress.get("epoch_verify") or []]
+                if str(resume_progress.get("phase")) == "eval" or start_index >= len(order):
+                    skip_train = True
+                resume_progress = None
 
-                if log_probs:
-                    ex_id = str(ex.get("id"))
-                    if ex_id not in naive_cache:
-                        naive_cache[ex_id] = _naive_reward(env, cfg, ex)
-                    advantage = advantage_vs_naive(reward, naive_cache[ex_id])
-                    loss = _reinforce_loss(log_probs, entropies, advantage, entropy_coef)
-                    opt.zero_grad()
-                    loss.backward()
-                    opt.step()
-                # EMA baseline stays in the trainer file so --resume keeps its schema.
-                # The advantage above does not use it.
+            if not skip_train:
+                for i, ex in enumerate(order):
+                    if i < start_index:
+                        continue
+                    reward, em, stats, log_probs, entropies = _rollout(
+                        env, policy, cfg, ex, deterministic=False, epoch=epoch
+                    )
+                    epoch_rewards.append(reward)
+                    epoch_em.append(em)
+                    epoch_steps.append(stats["n_steps"])
+                    epoch_retrieve.append(stats["n_retrieve"])
+                    epoch_verify.append(stats["n_verify"])
+
+                    if log_probs:
+                        ex_id = str(ex.get("id"))
+                        if ex_id not in naive_cache:
+                            naive_cache[ex_id] = _naive_reward(env, cfg, ex)
+                        advantage = advantage_vs_naive(reward, naive_cache[ex_id])
+                        loss = _reinforce_loss(log_probs, entropies, advantage, entropy_coef)
+                        opt.zero_grad()
+                        loss.backward()
+                        opt.step()
+                    # EMA baseline stays in the trainer file so --resume keeps its schema.
+                    # The advantage above does not use it.
+                    save_progress(
+                        progress_path,
+                        epoch=epoch,
+                        next_index=i + 1,
+                        order_ids=order_ids,
+                        policy=policy,
+                        optimizer=opt,
+                        baseline=baseline,
+                        best_eval_reward=best_eval_reward,
+                        epoch_rewards=epoch_rewards,
+                        epoch_em=epoch_em,
+                        epoch_steps=epoch_steps,
+                        epoch_retrieve=epoch_retrieve,
+                        epoch_verify=epoch_verify,
+                        phase="train" if i + 1 < len(order) else "eval",
+                        seed=seed,
+                        hidden=hidden,
+                    )
+                    if (i + 1) % 25 == 0 or i + 1 == len(order):
+                        print(f"  epoch {epoch} question {i + 1}/{len(order)} checkpointed")
 
             greedy = greedy_eval_epoch(env, policy, cfg, select_examples)
             row = {
@@ -586,6 +763,7 @@ def main() -> None:
                 baseline=baseline,
                 best_eval_reward=best_eval_reward,
             )
+            clear_progress(progress_path)
 
         print(f"Wrote {curve_path}")
         print(f"Wrote {ckpt_path}")

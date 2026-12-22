@@ -130,6 +130,23 @@ presets:
     quality_gate: 0.5
     unused_budget_bonus: 0.1
 
+  # Point 1. Same weights as frontier_lambda20. The dollar term is divided by
+  # that question's retrieve-then-stop cost, so λ is how many one-shot bills
+  # one answer is worth. Latency is not divided.
+  frontier_lambda20_norm:
+    alpha: 1.0
+    beta: 0.4
+    gamma: 0.15
+    lambda_cost: 20.0
+    mu_latency: 0.5
+    hall_weight: 0.5
+    act_penalty: 0.0
+    bud_penalty: 1.0
+    verify_ignored_extra: 0.15
+    quality_gate: 0.5
+    unused_budget_bonus: 0.1
+    normalize_cost: true
+
   frontier_act02:
     alpha: 1.0
     beta: 0.4
