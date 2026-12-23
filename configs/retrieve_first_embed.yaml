@@ -2,6 +2,7 @@
 # top passages. Same slices, same force_first_retrieve, hidden width 16.
 # The 25-d prefix is unchanged, so legal_mask still reads the same indices.
 # Checkpoint is separate from learned_policy_retrieve_first.pt.
+# Point-1 runs on feature_review_v1 use the branch name in the filename.
 
 experiment:
   name: ca_rl_arag_m2_baseline
@@ -84,7 +85,7 @@ policy:
     entropy_coef: 0.01
     dense_obs: true
     embed_model: sentence-transformers/all-MiniLM-L6-v2
-    checkpoint: results/checkpoints/learned_policy_retrieve_first_embed.pt
+    checkpoint: results/checkpoints/learned_policy_retrieve_first_feature_review_v1_embed.pt
 
 logging:
   save_trajectories: true
