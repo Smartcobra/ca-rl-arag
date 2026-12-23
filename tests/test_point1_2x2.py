@@ -78,17 +78,37 @@ def test_normalized_reward_divides_dollars_by_oneshot() -> None:
         "hall_weight": 0.0,
     }
     computer = RewardComputer(weights)
-    # Same dollars as the one-shot bill: the λ term is 20 * 1.
+    # Same dollars as the one-shot bill: the cost term is 1/20.
     same = computer.compute(**_reward_kwargs(0.001), oneshot_usd=0.001)
-    assert abs(same.reward - (1.0 - 20.0)) < 1e-9
-    # Twice the one-shot bill: the λ term is 20 * 2.
+    assert abs(same.reward - (1.0 - 1.0 / 20.0)) < 1e-9
+    assert abs(same.quality - 1.0) < 1e-9
+    assert abs(same.cost_term - 1.0 / 20.0) < 1e-9
+    # Twice the one-shot bill: the cost term is 2/20.
     twice = computer.compute(**_reward_kwargs(0.002), oneshot_usd=0.001)
-    assert abs(twice.reward - (1.0 - 40.0)) < 1e-9
+    assert abs(twice.reward - (1.0 - 2.0 / 20.0)) < 1e-9
+    assert abs(twice.cost_term - 2.0 / 20.0) < 1e-9
     # Lookup by example id, the path the env uses.
     computer.oneshot_usd_by_id = {"q1": 0.001}
     computer.current_example_id = "q1"
     looked = computer.compute(**_reward_kwargs(0.001))
     assert abs(looked.reward - same.reward) < 1e-12
+
+
+def test_normalized_reward_lambda_zero_drops_dollar_term() -> None:
+    weights = {
+        "lambda_cost": 0.0,
+        "mu_latency": 0.0,
+        "alpha": 1.0,
+        "beta": 0.0,
+        "gamma": 0.0,
+        "normalize_cost": True,
+        "act_penalty": 0.0,
+        "unused_budget_bonus": 0.0,
+        "hall_weight": 0.0,
+    }
+    computer = RewardComputer(weights)
+    rb = computer.compute(**_reward_kwargs(0.002), oneshot_usd=0.001)
+    assert abs(rb.reward - 1.0) < 1e-9
 
 
 def test_normalized_reward_requires_oneshot_cost() -> None:
@@ -198,6 +218,7 @@ def test_progress_roundtrip() -> None:
 def main() -> None:
     test_default_reward_ignores_oneshot_cost()
     test_normalized_reward_divides_dollars_by_oneshot()
+    test_normalized_reward_lambda_zero_drops_dollar_term()
     test_normalized_reward_requires_oneshot_cost()
     test_norm_preset_loads()
     test_dense_obs_appends_after_the_25()

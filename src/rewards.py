@@ -21,6 +21,8 @@ class RewardBreakdown:
     p_act: float = 0.0
     p_bud: float = 0.0
     unused_budget_bonus: float = 0.0
+    quality: float = 0.0
+    cost_term: float = 0.0
     reward: float = 0.0
     components: dict[str, float] = field(default_factory=dict)
 
@@ -36,6 +38,8 @@ class RewardBreakdown:
             "p_act": self.p_act,
             "p_bud": self.p_bud,
             "unused_budget_bonus": self.unused_budget_bonus,
+            "quality": self.quality,
+            "cost_term": self.cost_term,
             "reward": self.reward,
         }
         d.update(self.components)
@@ -215,7 +219,12 @@ class RewardComputer:
             denom = float(oneshot_usd)
             if denom <= 0.0:
                 denom = 1e-12
-            cost_term = lam * (dollars / denom) + c_lat
+            # λ = 20 means one answer is worth 20 one-shot bills.
+            # A one-shot episode pays 1/20. λ = 0 turns the dollar term off.
+            if lam == 0.0:
+                cost_term = c_lat
+            else:
+                cost_term = (dollars / denom) / lam + c_lat
         else:
             cost_term = lam * dollars + c_lat
 
@@ -240,6 +249,8 @@ class RewardComputer:
             p_act=p_act,
             p_bud=p_bud,
             unused_budget_bonus=unused_bonus,
+            quality=quality,
+            cost_term=cost_term,
             reward=reward,
             components={"em": ans_metrics["em"], "f1": ans_metrics["f1"]},
         )
