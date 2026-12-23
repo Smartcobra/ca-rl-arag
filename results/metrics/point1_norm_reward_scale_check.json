@@ -1,0 +1,25 @@
+{
+  "checkpoint": "/content/drive/MyDrive/carlarag/ca-rl-arag/results/checkpoints/learned_policy_retrieve_first_lambda20_norm_scale_s42_best.pt",
+  "preset": "frontier_lambda20_norm",
+  "split": "valid",
+  "n": 180,
+  "lambda_cost": 20.0,
+  "action_mix": {
+    "retrieve": 180,
+    "rewrite": 0,
+    "rerank": 0,
+    "verify": 0,
+    "stop": 180
+  },
+  "action_frac": {
+    "retrieve": 0.5,
+    "rewrite": 0.0,
+    "rerank": 0.0,
+    "verify": 0.0,
+    "stop": 0.5
+  },
+  "n_retrieve_then_stop": 180,
+  "mean_quality": 0.5929224287746696,
+  "mean_cost_term": 0.050655599295555555,
+  "oneshot_cost_if_lambda_ok": 0.05
+}

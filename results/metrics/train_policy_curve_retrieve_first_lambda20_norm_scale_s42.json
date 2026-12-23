@@ -1,0 +1,42 @@
+[
+  {
+    "epoch": 1,
+    "n": 500,
+    "mean_reward": 0.5487469135165458,
+    "mean_em": 0.362,
+    "mean_n_steps": 3.676,
+    "mean_n_retrieve": 1.518,
+    "mean_n_verify": 0.344,
+    "eval_reward": 0.543777323502683,
+    "eval_em": 0.32222222222222224,
+    "eval_n_steps": 2.0,
+    "eval_n_retrieve": 1.0,
+    "eval_n_verify": 0.0,
+    "eval_split": "valid_greedy",
+    "advantage": "sampled_minus_naive",
+    "split": "train",
+    "hidden": 16,
+    "lr": 0.003,
+    "reward_preset": "frontier_lambda20_norm"
+  },
+  {
+    "epoch": 2,
+    "n": 500,
+    "mean_reward": 0.6196334186503216,
+    "mean_em": 0.378,
+    "mean_n_steps": 2.384,
+    "mean_n_retrieve": 1.21,
+    "mean_n_verify": 0.032,
+    "eval_reward": 0.543777323502683,
+    "eval_em": 0.32222222222222224,
+    "eval_n_steps": 2.0,
+    "eval_n_retrieve": 1.0,
+    "eval_n_verify": 0.0,
+    "eval_split": "valid_greedy",
+    "advantage": "sampled_minus_naive",
+    "split": "train",
+    "hidden": 16,
+    "lr": 0.003,
+    "reward_preset": "frontier_lambda20_norm"
+  }
+]
