@@ -1,0 +1,125 @@
+{
+  "lambda": 20,
+  "rows": [
+    {
+      "controller": "current",
+      "reward": "current",
+      "seed": 42,
+      "n_correct": 103.0,
+      "mean_total_usd": 0.000460452,
+      "mean_n_retrieve": 2.9066666666666667,
+      "mean_n_rewrite": 2.0,
+      "path": "results/metrics/learned_frontier_lambda20_rfs42.json"
+    },
+    {
+      "controller": "current",
+      "reward": "current",
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_rfs43.json"
+    },
+    {
+      "controller": "current",
+      "reward": "current",
+      "seed": 44,
+      "n_correct": 103.0,
+      "mean_total_usd": 0.0005622745,
+      "mean_n_retrieve": 3.0,
+      "mean_n_rewrite": 2.0,
+      "path": "results/metrics/learned_frontier_lambda20_rfs44.json"
+    },
+    {
+      "controller": "current",
+      "reward": "norm",
+      "seed": 42,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_norm_p1n42.json"
+    },
+    {
+      "controller": "current",
+      "reward": "norm",
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_norm_p1n43.json"
+    },
+    {
+      "controller": "current",
+      "reward": "norm",
+      "seed": 44,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_norm_p1n44.json"
+    },
+    {
+      "controller": "embed",
+      "reward": "current",
+      "seed": 42,
+      "n_correct": 101.0,
+      "mean_total_usd": 0.0005190913333333333,
+      "mean_n_retrieve": 2.71,
+      "mean_n_rewrite": 1.98,
+      "path": "results/metrics/learned_frontier_lambda20_p1e42.json"
+    },
+    {
+      "controller": "embed",
+      "reward": "current",
+      "seed": 43,
+      "n_correct": 103.0,
+      "mean_total_usd": 0.0003106506666666667,
+      "mean_n_retrieve": 1.6733333333333333,
+      "mean_n_rewrite": 0.6333333333333333,
+      "path": "results/metrics/learned_frontier_lambda20_p1e43.json"
+    },
+    {
+      "controller": "embed",
+      "reward": "current",
+      "seed": 44,
+      "n_correct": 104.0,
+      "mean_total_usd": 0.00039162649999999996,
+      "mean_n_retrieve": 2.48,
+      "mean_n_rewrite": 1.96,
+      "path": "results/metrics/learned_frontier_lambda20_p1e44.json"
+    },
+    {
+      "controller": "embed",
+      "reward": "norm",
+      "seed": 42,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_norm_p1en42.json"
+    },
+    {
+      "controller": "embed",
+      "reward": "norm",
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_norm_p1en43.json"
+    },
+    {
+      "controller": "embed",
+      "reward": "norm",
+      "seed": 44,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_retrieve": 1.0,
+      "mean_n_rewrite": 0.0,
+      "path": "results/metrics/learned_frontier_lambda20_norm_p1en44.json"
+    }
+  ]
+}
