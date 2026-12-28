@@ -189,6 +189,48 @@ presets:
     quality_gate: 0.5
     unused_budget_bonus: 0.1
 
+  # Point 2. Same Equation 1 family as frontier_lambda20, action charge 0.
+  # λ = 30, 40, and 60 sit across the max-tools break-even near λ = 43.
+  # These presets are not the normalized reward.
+  frontier_lambda30:
+    alpha: 1.0
+    beta: 0.4
+    gamma: 0.15
+    lambda_cost: 30.0
+    mu_latency: 0.5
+    hall_weight: 0.5
+    act_penalty: 0.0
+    bud_penalty: 1.0
+    verify_ignored_extra: 0.15
+    quality_gate: 0.5
+    unused_budget_bonus: 0.1
+
+  frontier_lambda40:
+    alpha: 1.0
+    beta: 0.4
+    gamma: 0.15
+    lambda_cost: 40.0
+    mu_latency: 0.5
+    hall_weight: 0.5
+    act_penalty: 0.0
+    bud_penalty: 1.0
+    verify_ignored_extra: 0.15
+    quality_gate: 0.5
+    unused_budget_bonus: 0.1
+
+  frontier_lambda60:
+    alpha: 1.0
+    beta: 0.4
+    gamma: 0.15
+    lambda_cost: 60.0
+    mu_latency: 0.5
+    hall_weight: 0.5
+    act_penalty: 0.0
+    bud_penalty: 1.0
+    verify_ignored_extra: 0.15
+    quality_gate: 0.5
+    unused_budget_bonus: 0.1
+
 # λ / μ sweep grid for quality–cost Pareto (Milestone 3+)
 pareto_sweep:
   lambda_cost: [0.0, 0.5, 1.0, 2.0, 4.0, 8.0]
