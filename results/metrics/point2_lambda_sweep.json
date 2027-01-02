@@ -1,0 +1,574 @@
+{
+  "equation": 1,
+  "rho": 0.0,
+  "rows": [
+    {
+      "lambda": 20,
+      "seed": 42,
+      "n_correct": 103.0,
+      "mean_total_usd": 0.000460452,
+      "mean_n_steps": 6.513333333333334,
+      "mean_n_retrieve": 2.9066666666666667,
+      "repairs": 7,
+      "breaks": 4,
+      "sign_test_p": 0.548828125,
+      "metrics": "results/metrics/learned_frontier_lambda20_rfs42.json"
+    },
+    {
+      "lambda": 20,
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda20_rfs43.json"
+    },
+    {
+      "lambda": 20,
+      "seed": 44,
+      "n_correct": 103.0,
+      "mean_total_usd": 0.0005622745,
+      "mean_n_steps": 8.0,
+      "mean_n_retrieve": 3.0,
+      "repairs": 9,
+      "breaks": 6,
+      "sign_test_p": 0.60723876953125,
+      "metrics": "results/metrics/learned_frontier_lambda20_rfs44.json"
+    },
+    {
+      "lambda": 30,
+      "seed": 42,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda30_rf30s42.json"
+    },
+    {
+      "lambda": 30,
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda30_rf30s43.json"
+    },
+    {
+      "lambda": 30,
+      "seed": 44,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda30_rf30s44.json"
+    },
+    {
+      "lambda": 40,
+      "seed": 42,
+      "n_correct": 103.0,
+      "mean_total_usd": 0.0003519985,
+      "mean_n_steps": 4.746666666666667,
+      "mean_n_retrieve": 1.96,
+      "repairs": 7,
+      "breaks": 4,
+      "sign_test_p": 0.548828125,
+      "metrics": "results/metrics/learned_frontier_lambda40_rf40s42.json"
+    },
+    {
+      "lambda": 40,
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda40_rf40s43.json"
+    },
+    {
+      "lambda": 40,
+      "seed": 44,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda40_rf40s44.json"
+    },
+    {
+      "lambda": 60,
+      "seed": 42,
+      "n_correct": 104.0,
+      "mean_total_usd": 0.00040257983333333335,
+      "mean_n_steps": 5.6866666666666665,
+      "mean_n_retrieve": 2.7666666666666666,
+      "repairs": 8,
+      "breaks": 4,
+      "sign_test_p": 0.3876953125,
+      "metrics": "results/metrics/learned_frontier_lambda60_rf60s42.json"
+    },
+    {
+      "lambda": 60,
+      "seed": 43,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda60_rf60s43.json"
+    },
+    {
+      "lambda": 60,
+      "seed": 44,
+      "n_correct": 100.0,
+      "mean_total_usd": 0.00017163849999999998,
+      "mean_n_steps": 2.0,
+      "mean_n_retrieve": 1.0,
+      "repairs": 0,
+      "breaks": 0,
+      "sign_test_p": 1.0,
+      "metrics": "results/metrics/learned_frontier_lambda60_rf60s44.json"
+    }
+  ],
+  "grid": {
+    "latency": "logged c_lat on each frozen row; Table 2 matches this scoring",
+    "n": 300,
+    "derivation": {
+      "oneshot_usd": 0.00017163849999999998,
+      "max_tools_extra_usd": 0.000575524,
+      "max_tools_extra_quality": 0.02497502859528721,
+      "max_tools_extra_steps": 5.0,
+      "max_tools_extra_c_lat": 0.001408113641348379,
+      "rho_charge_on_extra_steps": 0.1,
+      "dollar_term_lambda2": 0.001151048,
+      "dollar_term_lambda20": 0.01151048,
+      "dollar_term_lambda80": 0.04604192,
+      "lambda_star_quality_over_dollars": 43.39528602679856,
+      "bm25_retrieve_usd": 5e-05,
+      "rho_over_lambda2_retrieve": 200.0,
+      "normalized_retrieve_share": 0.2913099333774183,
+      "normalized_max_tools_extra_bills": 3.3830625917280157
+    },
+    "crossover_eq1_rho0": 39.44252688476526,
+    "crossover_eq1_rho002": null,
+    "grid_eq1": [
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 2.0,
+        "rewards": {
+          "oneshot": 0.6010578474870248,
+          "rule": 0.5941919942566356,
+          "max_tools": 0.6226069203298525,
+          "six_step": 0.5981635728075926
+        },
+        "winner": "max_tools"
+      },
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 5.0,
+        "rewards": {
+          "oneshot": 0.6005429319870248,
+          "rule": 0.5926786712566356,
+          "max_tools": 0.6203654328298526,
+          "six_step": 0.5967768783075926
+        },
+        "winner": "max_tools"
+      },
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 20.0,
+        "rewards": {
+          "oneshot": 0.5979683544870249,
+          "rule": 0.5851120562566356,
+          "max_tools": 0.6091579953298525,
+          "six_step": 0.5898434058075926
+        },
+        "winner": "max_tools"
+      },
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 30.0,
+        "rewards": {
+          "oneshot": 0.5962519694870249,
+          "rule": 0.5800676462566355,
+          "max_tools": 0.6016863703298525,
+          "six_step": 0.5852210908075927
+        },
+        "winner": "max_tools"
+      },
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 40.0,
+        "rewards": {
+          "oneshot": 0.5945355844870248,
+          "rule": 0.5750232362566357,
+          "max_tools": 0.5942147453298525,
+          "six_step": 0.5805987758075927
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 60.0,
+        "rewards": {
+          "oneshot": 0.5911028144870248,
+          "rule": 0.5649344162566357,
+          "max_tools": 0.5792714953298526,
+          "six_step": 0.5713541458075926
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.0,
+        "lambda": 80.0,
+        "rewards": {
+          "oneshot": 0.5876700444870249,
+          "rule": 0.5548455962566357,
+          "max_tools": 0.5643282453298525,
+          "six_step": 0.5621095158075927
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 2.0,
+        "rewards": {
+          "oneshot": 0.5810578474870248,
+          "rule": 0.5341919942566355,
+          "max_tools": 0.5026069203298525,
+          "six_step": 0.4981635728075926
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 5.0,
+        "rewards": {
+          "oneshot": 0.5805429319870248,
+          "rule": 0.5326786712566356,
+          "max_tools": 0.5003654328298526,
+          "six_step": 0.49677687830759265
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 20.0,
+        "rewards": {
+          "oneshot": 0.5779683544870249,
+          "rule": 0.5251120562566356,
+          "max_tools": 0.4891579953298525,
+          "six_step": 0.48984340580759256
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 30.0,
+        "rewards": {
+          "oneshot": 0.5762519694870248,
+          "rule": 0.5200676462566356,
+          "max_tools": 0.4816863703298525,
+          "six_step": 0.48522109080759257
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 40.0,
+        "rewards": {
+          "oneshot": 0.5745355844870249,
+          "rule": 0.5150232362566356,
+          "max_tools": 0.4742147453298526,
+          "six_step": 0.48059877580759264
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 60.0,
+        "rewards": {
+          "oneshot": 0.5711028144870248,
+          "rule": 0.5049344162566356,
+          "max_tools": 0.45927149532985256,
+          "six_step": 0.4713541458075926
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 1,
+        "rho": 0.02,
+        "lambda": 80.0,
+        "rewards": {
+          "oneshot": 0.5676700444870248,
+          "rule": 0.49484559625663566,
+          "max_tools": 0.4443282453298525,
+          "six_step": 0.4621095158075926
+        },
+        "winner": "oneshot"
+      }
+    ],
+    "grid_eq2": [
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 2.0,
+        "rewards": {
+          "oneshot": 0.10140112448702483,
+          "rule": -0.8807765613029697,
+          "max_tools": -1.5674300505341554,
+          "six_step": -0.7450209217238217
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 5.0,
+        "rewards": {
+          "oneshot": 0.4014011244870248,
+          "rule": 0.004809901232793507,
+          "max_tools": -0.2525112730157506,
+          "six_step": 0.061444452795026895
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 20.0,
+        "rewards": {
+          "oneshot": 0.5514011244870248,
+          "rule": 0.44760313250067507,
+          "max_tools": 0.4049481157434518,
+          "six_step": 0.46467714005445115
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 30.0,
+        "rewards": {
+          "oneshot": 0.5680677911536915,
+          "rule": 0.4968023804193286,
+          "max_tools": 0.47799915893891864,
+          "six_step": 0.509480771972165
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 40.0,
+        "rewards": {
+          "oneshot": 0.5764011244870249,
+          "rule": 0.5214020043786554,
+          "max_tools": 0.5145246805366522,
+          "six_step": 0.5318825879310219
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 60.0,
+        "rewards": {
+          "oneshot": 0.5847344578203582,
+          "rule": 0.546001628337982,
+          "max_tools": 0.5510502021343856,
+          "six_step": 0.5542844038898789
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.0,
+        "lambda": 80.0,
+        "rewards": {
+          "oneshot": 0.5889011244870249,
+          "rule": 0.5583014403176455,
+          "max_tools": 0.5693129629332523,
+          "six_step": 0.5654853118693073
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 2.0,
+        "rewards": {
+          "oneshot": 0.08140112448702481,
+          "rule": -0.9407765613029697,
+          "max_tools": -1.6874300505341553,
+          "six_step": -0.8450209217238217
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 5.0,
+        "rewards": {
+          "oneshot": 0.3814011244870248,
+          "rule": -0.0551900987672065,
+          "max_tools": -0.3725112730157506,
+          "six_step": -0.03855554720497311
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 20.0,
+        "rewards": {
+          "oneshot": 0.5314011244870248,
+          "rule": 0.3876031325006751,
+          "max_tools": 0.2849481157434518,
+          "six_step": 0.3646771400544512
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 30.0,
+        "rewards": {
+          "oneshot": 0.5480677911536915,
+          "rule": 0.4368023804193286,
+          "max_tools": 0.3579991589389187,
+          "six_step": 0.409480771972165
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 40.0,
+        "rewards": {
+          "oneshot": 0.5564011244870247,
+          "rule": 0.4614020043786553,
+          "max_tools": 0.39452468053665213,
+          "six_step": 0.43188258793102186
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 60.0,
+        "rewards": {
+          "oneshot": 0.5647344578203582,
+          "rule": 0.4860016283379821,
+          "max_tools": 0.43105020213438566,
+          "six_step": 0.45428440388987873
+        },
+        "winner": "oneshot"
+      },
+      {
+        "equation": 2,
+        "rho": 0.02,
+        "lambda": 80.0,
+        "rewards": {
+          "oneshot": 0.5689011244870248,
+          "rule": 0.49830144031764545,
+          "max_tools": 0.44931296293325235,
+          "six_step": 0.46548531186930725
+        },
+        "winner": "oneshot"
+      }
+    ],
+    "normalized_lambda20": [
+      {
+        "controller": "current",
+        "seed": 42,
+        "path": "learned_frontier_lambda20_norm_p1n42.json",
+        "present": true,
+        "n_correct": 100.0,
+        "mean_n_steps": 2.0,
+        "mean_total_usd": 0.00017163849999999998,
+        "retrieve_then_stop": true
+      },
+      {
+        "controller": "current",
+        "seed": 43,
+        "path": "learned_frontier_lambda20_norm_p1n43.json",
+        "present": true,
+        "n_correct": 100.0,
+        "mean_n_steps": 2.0,
+        "mean_total_usd": 0.00017163849999999998,
+        "retrieve_then_stop": true
+      },
+      {
+        "controller": "current",
+        "seed": 44,
+        "path": "learned_frontier_lambda20_norm_p1n44.json",
+        "present": true,
+        "n_correct": 100.0,
+        "mean_n_steps": 2.0,
+        "mean_total_usd": 0.00017163849999999998,
+        "retrieve_then_stop": true
+      },
+      {
+        "controller": "embed",
+        "seed": 42,
+        "path": "learned_frontier_lambda20_norm_p1en42.json",
+        "present": true,
+        "n_correct": 100.0,
+        "mean_n_steps": 2.0,
+        "mean_total_usd": 0.00017163849999999998,
+        "retrieve_then_stop": true
+      },
+      {
+        "controller": "embed",
+        "seed": 43,
+        "path": "learned_frontier_lambda20_norm_p1en43.json",
+        "present": true,
+        "n_correct": 100.0,
+        "mean_n_steps": 2.0,
+        "mean_total_usd": 0.00017163849999999998,
+        "retrieve_then_stop": true
+      },
+      {
+        "controller": "embed",
+        "seed": 44,
+        "path": "learned_frontier_lambda20_norm_p1en44.json",
+        "present": true,
+        "n_correct": 100.0,
+        "mean_n_steps": 2.0,
+        "mean_total_usd": 0.00017163849999999998,
+        "retrieve_then_stop": true
+      }
+    ]
+  }
+}
